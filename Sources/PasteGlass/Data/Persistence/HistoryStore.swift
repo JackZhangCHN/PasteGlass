@@ -61,6 +61,13 @@ class HistoryStore: ObservableObject {
         save()
     }
 
+    func deleteItem(_ item: ClipboardItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        let removed = items.remove(at: index)
+        deleteImageIfNeeded(for: removed)
+        save()
+    }
+
     private func sortItems() {
         items.sort {
             ($0.isPinned && !$1.isPinned) ||

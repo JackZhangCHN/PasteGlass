@@ -7,6 +7,8 @@ struct HistoryListView: View {
 
     @State private var searchText: String = ""
     @State private var selectedCategory: ClipboardCategory? = nil
+    @State private var showClearConfirm: Bool = false
+    @FocusState private var searchFocused: Bool
 
     private var filteredItems: [ClipboardItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -32,7 +34,7 @@ struct HistoryListView: View {
                     .foregroundColor(.secondary)
                 Spacer()
                 Button(action: {
-                    store.clear()
+                    showClearConfirm = true
                 }) {
                     Image(systemName: "trash")
                 }
@@ -44,6 +46,7 @@ struct HistoryListView: View {
             VStack(spacing: 8) {
                 TextField("Search by content, app, or category", text: $searchText)
                     .textFieldStyle(.roundedBorder)
+                    .focused($searchFocused)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -73,7 +76,8 @@ struct HistoryListView: View {
                     ForEach(filteredItems) { item in
                         HistoryItemRow(
                             item: item,
-                            onPinToggle: { store.togglePin(item: item) }
+                            onPinToggle: { store.togglePin(item: item) },
+                            onDelete: { store.deleteItem(item) }
                         )
                         .onTapGesture {
                             copyToPasteboard(item)
@@ -89,8 +93,30 @@ struct HistoryListView: View {
                 .padding(.bottom)
             }
         }
-        .frame(width: 600, height: 600)
+        .frame(width: 400, height: 600)
         .glassBackground()
+        .onExitCommand {
+            NotificationCenter.default.post(name: .closePopover, object: nil)
+        }
+        .onAppear {
+            searchFocused = true
+        }
+        .overlay(alignment: .topLeading) {
+            Button("Close") {
+                NotificationCenter.default.post(name: .closePopover, object: nil)
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0.001)
+            .frame(width: 1, height: 1)
+        }
+        .alert("Clear History?", isPresented: $showClearConfirm) {
+            Button("Clear", role: .destructive) {
+                store.clear()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will remove all clipboard items.")
+        }
     }
 
     private func copyToPasteboard(_ item: ClipboardItem) {
@@ -119,25 +145,20 @@ struct HistoryListView: View {
 struct HistoryItemRow: View {
     let item: ClipboardItem
     let onPinToggle: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             preview
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(item.imagePath != nil ? "Image" : item.content)
-                    .lineLimit(2)
-                    .font(.system(.body, design: .rounded))
+                if item.imagePath != nil {
+                    Text("Image")
+                        .font(.system(.body, design: .rounded))
+                }
 
                 HStack(spacing: 6) {
                     CategoryChip(category: item.category)
-                    if let appName = item.appName {
-                        AppIconView(bundleID: item.appBundleID)
-                        Text(appName)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-
                     if item.isNSFW {
                         Text("NSFW")
                             .font(.caption2)
@@ -145,20 +166,37 @@ struct HistoryItemRow: View {
                             .background(Color.red.opacity(0.2))
                             .cornerRadius(4)
                     }
+                }
 
-                    Text(item.createdAt, style: .time)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                Text(item.createdAt, style: .time)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                HStack(spacing: 6) {
+                    AppIconView(bundleID: item.appBundleID)
+                    if let appName = item.appName {
+                        Text(appName)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
 
             Spacer()
 
-            Button(action: onPinToggle) {
-                Image(systemName: item.isPinned ? "pin.fill" : "pin")
-                    .foregroundColor(item.isPinned ? .yellow : .secondary)
+            VStack(spacing: 8) {
+                Button(action: onPinToggle) {
+                    Image(systemName: item.isPinned ? "pin.fill" : "pin")
+                        .foregroundColor(item.isPinned ? .yellow : .secondary)
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onDelete) {
+                    Image(systemName: "trash")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(12)
         .background(Color.white.opacity(0.05))
@@ -172,14 +210,14 @@ struct HistoryItemRow: View {
                 Image(nsImage: nsImage)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: 72, height: 72)
+                    .frame(width: 150, height: 150)
                     .clipped()
                     .cornerRadius(8)
             } else {
                 Text(item.content)
-                    .lineLimit(3)
+                    .lineLimit(7)
                     .font(.system(.callout, design: .rounded))
-                    .frame(width: 72, height: 72, alignment: .topLeading)
+                    .frame(width: 150, height: 150, alignment: .topLeading)
             }
         }
     }

@@ -21,8 +21,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var monitor: PasteboardMonitor!
     var hotkeyManager: HotkeyManager!
     private var anchorWindow: NSWindow?
+    private var keyDownMonitor: Any?
 
-    private let popoverSize = NSSize(width: 600, height: 600)
+    private let popoverSize = NSSize(width: 400, height: 600)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         historyStore = HistoryStore()
@@ -50,19 +51,47 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "PasteGlass")
             button.action = #selector(togglePopover(_:))
         }
+
+        keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            if event.keyCode == 53, self.popover.isShown {
+                Task { @MainActor in
+                    self.closePopover()
+                }
+                return nil
+            }
+            return event
+        }
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleCloseNotification(_:)),
+            name: .closePopover,
+            object: nil
+        )
     }
 
     @MainActor
     @objc func togglePopover(_ sender: AnyObject?) {
         if popover.isShown {
-            popover.performClose(nil)
-            anchorWindow?.orderOut(nil)
+            closePopover()
             return
         }
 
         showPopoverAtMouseLocation()
         NSApp.activate(ignoringOtherApps: true)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    @MainActor
+    private func closePopover() {
+        popover.performClose(nil)
+        anchorWindow?.orderOut(nil)
+    }
+
+    @MainActor
+    @objc private func handleCloseNotification(_ notification: Notification) {
+        closePopover()
     }
 
     @MainActor
@@ -119,4 +148,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func screenForPoint(_ point: CGPoint) -> NSScreen? {
         return NSScreen.screens.first { $0.frame.contains(point) }
     }
+}
+
+extension Notification.Name {
+    static let closePopover = Notification.Name("PasteGlassClosePopover")
 }
