@@ -79,8 +79,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         showPopoverAtMouseLocation()
-        NSApp.activate(ignoringOtherApps: true)
-        popover.contentViewController?.view.window?.makeKey()
     }
 
     @MainActor
@@ -121,7 +119,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         if let popWindow = popover.contentViewController?.view.window {
             popWindow.setFrame(NSRect(origin: clampedOrigin, size: popoverSize), display: true)
+            popWindow.makeKeyAndOrderFront(nil)
         }
+
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @MainActor

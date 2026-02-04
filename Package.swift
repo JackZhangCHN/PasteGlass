@@ -14,6 +14,9 @@ let package = Package(
         .executableTarget(
             name: "PasteGlass",
             path: "Sources/PasteGlass",
+            exclude: [
+                "App/Info.plist"
+            ],
             resources: [
             ]
         ),
