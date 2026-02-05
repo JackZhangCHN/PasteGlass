@@ -41,7 +41,7 @@ struct HistoryListView: View {
                 .buttonStyle(.plain)
             }
             .padding()
-            .background(Color.black.opacity(0.1))
+            .background(.clear)
 
             VStack(spacing: 8) {
                 TextField("Search by content, app, or category", text: $searchText)
@@ -199,7 +199,7 @@ struct HistoryItemRow: View {
             }
         }
         .padding(12)
-        .background(Color.white.opacity(0.05))
+        .background(Color.gray.opacity(0.2))
         .cornerRadius(10)
         .contentShape(Rectangle())
     }
@@ -267,7 +267,7 @@ struct FilterChip: View {
             .font(.caption)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background(isSelected ? color.opacity(0.2) : Color.white.opacity(0.06))
+            .background(isSelected ? color.opacity(0.2) : Color.white.opacity(0.03))
             .foregroundColor(isSelected ? color : .secondary)
             .cornerRadius(10)
         }

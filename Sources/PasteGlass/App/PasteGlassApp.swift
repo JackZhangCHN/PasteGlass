@@ -118,6 +118,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if let popWindow = popover.contentViewController?.view.window {
+            popWindow.isOpaque = false
+            popWindow.backgroundColor = .clear
             popWindow.setFrame(NSRect(origin: clampedOrigin, size: popoverSize), display: true)
             popWindow.makeKeyAndOrderFront(nil)
         }
