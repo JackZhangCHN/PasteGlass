@@ -38,14 +38,34 @@ struct HistoryListView: View {
                 }) {
                     Image(systemName: "trash")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassButtonStyle())
+                .tint(.red)
             }
             .padding()
             .background(.clear)
 
             VStack(spacing: 8) {
                 TextField("Search by content, app, or category", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(0.05))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.3),
+                                        Color.white.opacity(0),
+                                        Color.white.opacity(0.3)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1
+                            )
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                     .focused($searchFocused)
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -66,12 +86,25 @@ struct HistoryListView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 2)
+                    .padding(.leading, 6)
+                    .padding(.trailing, 6)
                 }
+                .mask(
+                    LinearGradient(
+                        gradient: Gradient(stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.02),
+                            .init(color: .black, location: 0.98),
+                            .init(color: .clear, location: 1.0)
+                        ]),
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
             }
             .padding([.horizontal, .bottom])
 
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 8) {
                     ForEach(filteredItems) { item in
                         HistoryItemRow(
@@ -187,15 +220,16 @@ struct HistoryItemRow: View {
             VStack(spacing: 8) {
                 Button(action: onPinToggle) {
                     Image(systemName: item.isPinned ? "pin.fill" : "pin")
-                        .foregroundColor(item.isPinned ? .yellow : .secondary)
+                        .foregroundColor(item.isPinned ? .yellow : .white)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassButtonStyle())
 
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(LiquidGlassButtonStyle())
+                .tint(.red)
             }
         }
         .padding(12)
@@ -257,21 +291,33 @@ struct FilterChip: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                if let icon {
-                    Image(systemName: icon)
+        Group {
+            if isSelected {
+                Button(action: action) {
+                    HStack(spacing: 4) {
+                        if let icon {
+                            Image(systemName: icon)
+                        }
+                        Text(title)
+                    }
+                    .font(.caption)
+                    .foregroundColor(.white)
                 }
-                Text(title)
+                .buttonStyle(LiquidGlassProminentButtonStyle(tint: color))
+            } else {
+                Button(action: action) {
+                    HStack(spacing: 4) {
+                        if let icon {
+                            Image(systemName: icon)
+                        }
+                        Text(title)
+                    }
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                }
+                .buttonStyle(LiquidGlassButtonStyle())
             }
-            .font(.caption)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(isSelected ? color.opacity(0.2) : Color.white.opacity(0.03))
-            .foregroundColor(isSelected ? color : .secondary)
-            .cornerRadius(10)
         }
-        .buttonStyle(.plain)
     }
 }
 
